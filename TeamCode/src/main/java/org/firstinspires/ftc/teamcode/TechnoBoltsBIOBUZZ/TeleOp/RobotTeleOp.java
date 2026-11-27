@@ -9,14 +9,14 @@ import org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems.MecanumDrive
 @TeleOp
 public class RobotTeleOp extends OpMode {
 
-    MecanumDrivetrain drive = new MecanumDrivetrain();
+    MecanumDrivetrain drivetrain = new MecanumDrivetrain();
 
     DcMotor intake = null;
 
     @Override
     public void init() {
-    drive.init(hardwareMap);
-    intake = hardwareMap.get(DcMotor.class, "intake");
+        drivetrain.init(hardwareMap);
+        intake = hardwareMap.get(DcMotor.class, "intake");
 
     }
 
@@ -27,14 +27,21 @@ public class RobotTeleOp extends OpMode {
         double y = -gamepad1.left_stick_y;   // stick up is negative, so invert
         double turn = -gamepad1.right_stick_x;
 
-       drive.drive(x,y,turn);
+        drivetrain.drive(x,y,turn);
 
-       if(gamepad1.right_bumper){
-           intake.setPower(-1);
+        if(gamepad1.right_bumper){
+            intake.setPower(-1);
         }
-       else{
-           intake.setPower(0);
-       }
+        else{
+            intake.setPower(0);
+        }
+
+        telemetry.addData("FL", drivetrain.getFrontLeftVelocity());
+        telemetry.addData("FR", drivetrain.getFrontRightVelocity());
+        telemetry.addData("BL", drivetrain.getBackLeftVelocity());
+        telemetry.addData("BR", drivetrain.getBackRightVelocity());
+
+        telemetry.update();
 
     }
 }
