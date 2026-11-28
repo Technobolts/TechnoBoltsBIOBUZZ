@@ -1,230 +1,156 @@
-
 package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems;
 
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
-
-@TeleOp(
-        name = "BioBuzz Auto Align Test",
-        group = "TechnoBolts"
-)
-
+@TeleOp(name = "DFAutoAlign Test", group = "TechnoBolts")
 public class DFAutoAlignTest extends LinearOpMode {
 
     private DFAutoAlign autoAlign;
 
-    private boolean trackingEnabled = false;
-    private boolean isBlue = false;
+    private boolean isBlue = true;
+    private boolean tracking = false;
+
+    private boolean previousA = false;
+    private boolean previousB = false;
+    private boolean previousX = false;
+    private boolean previousY = false;
+    private boolean previousRB = false;
+    private boolean previousUp = false;
+    private boolean previousDown = false;
+    private boolean previousLeft = false;
+    private boolean previousRight = false;
 
     @Override
     public void runOpMode() {
 
         autoAlign = new DFAutoAlign();
 
-        // Starting position: (144, 48)
+        autoAlign.initTurret(hardwareMap);
+
         Pose2D startingPose = new Pose2D(
                 DistanceUnit.INCH,
-                144,
-                48,
+                DFAutoAlign.START_X,
+                DFAutoAlign.START_Y,
                 AngleUnit.DEGREES,
-                0
+                DFAutoAlign.START_HEADING
         );
 
-        // Initialize hardware
-        autoAlign.initialize(
-                hardwareMap,
-                startingPose
-        );
+        autoAlign.initPinpoint(hardwareMap, startingPose);
 
-        telemetry.addLine("BIOBUZZ AUTO ALIGN");
-        telemetry.addLine("----------------------");
-        telemetry.addLine("Pinpoint Initialized");
-        telemetry.addLine("Starting Position: 144, 48");
-        telemetry.addLine("Default Alliance: RED");
-        telemetry.addLine("Waiting for start...");
+        telemetry.addLine("DFAutoAlign Initialized");
+        telemetry.addLine("Press RIGHT BUMPER to start/stop tracking");
         telemetry.update();
 
         waitForStart();
 
-        if (isStopRequested()) return;
-
-        boolean previousRB = false;
-        boolean previousA = false;
-        boolean previousX = false;
-        boolean previousY = false;
+        // Set the position again now that the IMU has finished calibrating
+        autoAlign.resetPosition(startingPose);
 
         while (opModeIsActive()) {
 
-            // ==================================
-            // UPDATE LOCALIZATION
-            // ==================================
-
-            autoAlign.updateLocalization();
-
-            // ==================================
-            // RIGHT BUMPER: TRACKING TOGGLE
-            // ==================================
-
-            if (gamepad1.right_bumper && !previousRB) {
-
-                trackingEnabled = !trackingEnabled;
-            }
-
-            previousRB = gamepad1.right_bumper;
-
-            // ==================================
-            // A: SWITCH ALLIANCE
-            // ==================================
-
+            // A toggles alliance
             if (gamepad1.a && !previousA) {
-
                 isBlue = !isBlue;
-
-                autoAlign.setAlliance(isBlue);
             }
-
             previousA = gamepad1.a;
 
-            // ==================================
-            // X: RESET PINPOINT
-            // ==================================
-
+            // X resets Pinpoint
             if (gamepad1.x && !previousX) {
-
-                Pose2D resetPose = new Pose2D(
-                        DistanceUnit.INCH,
-                        144,
-                        48,
-                        AngleUnit.DEGREES,
-                        0
-                );
-
-                autoAlign.reset(resetPose);
-
-                trackingEnabled = false;
+                autoAlign.resetPosition(startingPose);
             }
-
             previousX = gamepad1.x;
 
-            // ==================================
-            // Y: CENTER TURRET
-            // ==================================
-
+            // Y centers turret and stops tracking
             if (gamepad1.y && !previousY) {
-
+                tracking = false;
                 autoAlign.centerTurret();
             }
-
             previousY = gamepad1.y;
 
-            // ==================================
-            // RUN AUTO ALIGNMENT
-            // ==================================
+            // B resets the bottom goal tuning
+            if (gamepad1.b && !previousB) {
+                autoAlign.resetBottomShift();
+            }
+            previousB = gamepad1.b;
 
-            if (trackingEnabled) {
+            // D-pad tunes the bottom goal (hold left bumper for big steps)
+            double step = gamepad1.left_bumper ? 6.0 : 1.0;
 
-                autoAlign.autoAlign();
+            if (gamepad1.dpad_right && !previousRight) {
+                autoAlign.adjustBottomShift(step, 0);
+            }
+            previousRight = gamepad1.dpad_right;
+
+            if (gamepad1.dpad_left && !previousLeft) {
+                autoAlign.adjustBottomShift(-step, 0);
+            }
+            previousLeft = gamepad1.dpad_left;
+
+            if (gamepad1.dpad_up && !previousUp) {
+                autoAlign.adjustBottomShift(0, step);
+            }
+            previousUp = gamepad1.dpad_up;
+
+            if (gamepad1.dpad_down && !previousDown) {
+                autoAlign.adjustBottomShift(0, -step);
+            }
+            previousDown = gamepad1.dpad_down;
+
+            // Right bumper toggles tracking on/off
+            if (gamepad1.right_bumper && !previousRB) {
+                tracking = !tracking;
+            }
+            previousRB = gamepad1.right_bumper;
+
+            if (tracking) {
+                autoAlign.autoAlign(isBlue);
+            } else {
+                autoAlign.updateRobotPosition();
             }
 
-            // ==================================
-            // TELEMETRY
-            // ==================================
+            telemetry.addLine("===== STATUS =====");
+            telemetry.addData("TRACKING", tracking ? "ON" : "OFF");
+            telemetry.addData("Alliance", isBlue ? "BLUE" : "RED");
 
-            telemetry.addLine(
-                    "===== BIOBUZZ AUTO ALIGN ====="
-            );
+            telemetry.addLine("===== BOTTOM GOAL TUNING =====");
+            telemetry.addData("Bottom X Shift", "%.1f", autoAlign.getBottomXShift());
+            telemetry.addData("Bottom Y Shift", "%.1f", autoAlign.getBottomYShift());
 
-            telemetry.addLine("--- SYSTEM ---");
+            telemetry.addLine("===== ROBOT POSITION =====");
+            telemetry.addData("Robot X", "%.2f", autoAlign.getRobotX());
+            telemetry.addData("Robot Y", "%.2f", autoAlign.getRobotY());
+            telemetry.addData("Heading", "%.2f", autoAlign.getRobotHeading());
 
-            telemetry.addData(
-                    "Tracking",
-                    trackingEnabled ? "ON" : "OFF"
-            );
+            telemetry.addLine("===== RAW PODS (debug) =====");
+            telemetry.addData("Encoder X (forward pod)", autoAlign.getEncoderX());
+            telemetry.addData("Encoder Y (strafe pod)", autoAlign.getEncoderY());
 
-            telemetry.addData(
-                    "Alliance",
-                    isBlue ? "BLUE" : "RED"
-            );
+            telemetry.addLine("===== TARGET =====");
+            telemetry.addData("Target", autoAlign.getTargetName());
+            telemetry.addData("Target X", "%.2f", autoAlign.getTargetX());
+            telemetry.addData("Target Y", "%.2f", autoAlign.getTargetY());
 
-            telemetry.addLine("--- PINPOINT ---");
+            telemetry.addLine("===== TURRET =====");
+            telemetry.addData("Field Angle", "%.2f", autoAlign.getFieldAngle());
+            telemetry.addData("Turret Angle", "%.2f", autoAlign.getTurretAngle());
+            telemetry.addData("Servo Requested", "%.3f", autoAlign.getRequestedServoPosition());
+            telemetry.addData("Servo Actual", "%.3f", autoAlign.getActualServoPosition());
+            telemetry.addData("Servo Clamped", autoAlign.isServoClamped());
+            telemetry.addData("Turret Range", "%.1f degrees", autoAlign.getTurretRange());
 
-            telemetry.addData(
-                    "X",
-                    "%.2f",
-                    autoAlign.getX()
-            );
-
-            telemetry.addData(
-                    "Y",
-                    "%.2f",
-                    autoAlign.getY()
-            );
-
-            telemetry.addData(
-                    "Heading",
-                    "%.2f",
-                    autoAlign.getHeading()
-            );
-
-            telemetry.addLine("--- FIELD ---");
-
-            telemetry.addData(
-                    "Midfield X",
-                    "72.0"
-            );
-
-            telemetry.addData(
-                    "Crossed Midfield",
-                    autoAlign.hasCrossedMidfield()
-            );
-
-            telemetry.addData(
-                    "Selected Goal",
-                    "(%.1f, %.1f)",
-                    autoAlign.getGoalX(),
-                    autoAlign.getGoalY()
-            );
-
-            telemetry.addLine("--- TURRET ---");
-
-            telemetry.addData(
-                    "Target Angle",
-                    "%.2f degrees",
-                    autoAlign.getCalculatedTargetAngle()
-            );
-
-            telemetry.addData(
-                    "Turret Angle",
-                    "%.2f degrees",
-                    autoAlign.getTurretAngle()
-            );
-
-            telemetry.addData(
-                    "Servo Position",
-                    "%.4f",
-                    autoAlign.getServoPosition()
-            );
-
-            telemetry.addData(
-                    "Target Servo Position",
-                    "%.4f",
-                    autoAlign.getTargetServoPosition()
-            );
-
-            telemetry.addLine("--- CONTROLS ---");
-            telemetry.addLine("RB: Toggle Tracking");
-            telemetry.addLine("A: Switch Alliance");
-            telemetry.addLine("X: Reset Pinpoint");
-            telemetry.addLine("Y: Center Turret");
+            telemetry.addLine();
+            telemetry.addLine("RB = Start/Stop Tracking");
+            telemetry.addLine("A = Toggle Alliance, X = Reset Position");
+            telemetry.addLine("Y = Center Turret (and stop)");
+            telemetry.addLine("D-pad = Tune bottom goal (hold LB = big steps)");
+            telemetry.addLine("B = Reset tuning to 0");
 
             telemetry.update();
         }
-
-        autoAlign.stop();
     }
 }
