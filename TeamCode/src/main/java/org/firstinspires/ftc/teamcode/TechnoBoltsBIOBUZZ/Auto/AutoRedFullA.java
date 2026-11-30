@@ -1,71 +1,145 @@
+
 package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.Auto;
 
+import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.util.ElapsedTime;
+
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+
+import static com.pedropathing.api.Paths.curve;
+import static com.pedropathing.api.Paths.line;
 
 public class AutoRedFullA {
 
     private final Follower follower;
-    private final HardwareMap hardwareMap;
     private final Telemetry telemetry;
-    public final ElapsedTime pathTimer = new ElapsedTime();
 
-    private int pathState = 0;
+    private final PoseFactory poseFactory = PoseFactory.degrees().mirrorX(70.75);
 
-    // Constructor matching the AutoSelector initialization
+    // Constructor
     public AutoRedFullA(Follower follower, HardwareMap hardwareMap, Telemetry telemetry) {
         this.follower = follower;
-        this.hardwareMap = hardwareMap;
         this.telemetry = telemetry;
     }
 
-    /**
-     * Called when Autonomous starts (from AutoSelector.start())
-     */
+    // Start autonomous
     public void start() {
-        pathState = 0;
-        pathTimer.reset();
-
-        // Build and follow your first Pedro Pathing path here
-        // follower.followPath(...);
+        follower.setPose(start);
+        buildPaths();
+        pathState = PathState.DRIVE_START;
     }
 
-    /**
-     * Called repeatedly inside the OpMode loop (from AutoSelector.loop())
-     */
+    // Update autonomous
     public void update() {
-        // Keep Pedro Pathing active
         follower.update();
+        autonomousPathUpdate();
+    }
 
-        // Autonomous State Machine
+    // Autonomous path states
+    public enum PathState {
+        DRIVE_START,
+        DRIVE_TO_PICK_POLLEN,
+        DRIVE_TO_SHOOT_POLLEN_A,
+        DRIVE_TO_PICK_POLLEN_B,
+        DRIVE_TO_SHOOT_POLLEN_B,
+        DONE
+    }
+
+    private PathState pathState;
+
+    // Robot poses
+    private final Pose start = poseFactory.of(59.33, 133.8196, 90);
+
+    private final Pose shootPreloadtoPickPollen = poseFactory.of(46.53, 129.33, 90);
+    private final Pose shootPreloadtoPickPollenControl1 = poseFactory.of(59, 116.058, 0);
+
+    private final Pose pickPollentoshootPollenAStart = poseFactory.of(46.5189, 130.3344, 90);
+    private final Pose pickPollentoshootPollenA = poseFactory.of(58.3794, 8.9624, -90);
+    private final Pose pickPollentoshootPollenAControl1 = poseFactory.of(2.6072, 68.6908, 0);
+
+    private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(58.3794, 8.9624, -90);
+    private final Pose shootPollenAtoPickPollenB = poseFactory.of(13.55, 46.68, 180);
+
+    private final Pose pickPollenBtoshootPollenBStart = poseFactory.of(10.0468, 46.915, 180);
+    private final Pose pickPollenBtoshootPollenB = poseFactory.of(58.3881, 8.9647, -90);
+
+    // Path declarations
+    private Path shootPreloadtoPickPollenPath;
+    private Path pickPollentoshootPollenAPath;
+    private Path shootPollenAtoPickPollenBPath;
+    private Path pickPollenBtoshootPollenBPath;
+
+    // Build paths
+    public void buildPaths() {
+
+        shootPreloadtoPickPollenPath = curve(start, shootPreloadtoPickPollenControl1, shootPreloadtoPickPollen).linear(start, shootPreloadtoPickPollen);
+
+        pickPollentoshootPollenAPath = curve(pickPollentoshootPollenAStart, pickPollentoshootPollenAControl1, pickPollentoshootPollenA).linear(pickPollentoshootPollenAStart, pickPollentoshootPollenA);
+
+        shootPollenAtoPickPollenBPath = line(shootPollenAtoPickPollenBStart, shootPollenAtoPickPollenB).linear(shootPollenAtoPickPollenBStart, shootPollenAtoPickPollenB);
+
+        pickPollenBtoshootPollenBPath = line(pickPollenBtoshootPollenBStart, pickPollenBtoshootPollenB).linear(pickPollenBtoshootPollenBStart, pickPollenBtoshootPollenB);
+
+    }
+
+    // Autonomous state machine
+    public void autonomousPathUpdate() {
+
         switch (pathState) {
-            case 0:
-                // Example state check
+
+            case DRIVE_START:
                 if (!follower.isBusy()) {
-                    pathState = 1;
-                    pathTimer.reset();
+                    follower.follow(shootPreloadtoPickPollenPath);
+                    pathState = PathState.DRIVE_TO_PICK_POLLEN;
                 }
                 break;
 
-            case 1:
-                // Next step in pathing or mechanism action
+            case DRIVE_TO_PICK_POLLEN:
+                if (!follower.isBusy()) {
+                    follower.follow(pickPollentoshootPollenAPath);
+                    pathState = PathState.DRIVE_TO_SHOOT_POLLEN_A;
+                }
+                break;
+
+            case DRIVE_TO_SHOOT_POLLEN_A:
+                if (!follower.isBusy()) {
+                    follower.follow(shootPollenAtoPickPollenBPath);
+                    pathState = PathState.DRIVE_TO_PICK_POLLEN_B;
+                }
+                break;
+
+            case DRIVE_TO_PICK_POLLEN_B:
+                if (!follower.isBusy()) {
+                    follower.follow(pickPollenBtoshootPollenBPath);
+                    pathState = PathState.DRIVE_TO_SHOOT_POLLEN_B;
+                }
+                break;
+
+            case DRIVE_TO_SHOOT_POLLEN_B:
+                if (!follower.isBusy()) {
+                    pathState = PathState.DONE;
+                }
+                break;
+
+            case DONE:
                 break;
 
             default:
+                telemetry.addLine("No State Commanded");
                 break;
+
         }
 
-        // Telemetry specific to this path
-        telemetry.addData("Red Short A State", pathState);
-        telemetry.addData("Path Timer", pathTimer.seconds());
+        telemetry.addData("Path State", pathState);
+        telemetry.update();
+
     }
+
 }
-
-
-
-
 
 //1: Shoot preloaded pollen into red side
 //2: Pick up 4 pollen from the flower right next to us and go to other side

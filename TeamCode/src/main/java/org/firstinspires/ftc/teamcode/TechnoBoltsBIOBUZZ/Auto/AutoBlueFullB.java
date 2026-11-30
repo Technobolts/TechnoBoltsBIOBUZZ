@@ -1,74 +1,140 @@
+
 package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.Auto;
 
+import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.util.ElapsedTime;
+
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+
+import static com.pedropathing.api.Paths.curve;
+import static com.pedropathing.api.Paths.line;
 
 public class AutoBlueFullB {
 
     private final Follower follower;
-    private final HardwareMap hardwareMap;
     private final Telemetry telemetry;
-    public final ElapsedTime pathTimer = new ElapsedTime();
 
-    private int pathState = 0;
+    private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    // Constructor matching the AutoSelector initialization
+    // Constructor
     public AutoBlueFullB(Follower follower, HardwareMap hardwareMap, Telemetry telemetry) {
         this.follower = follower;
-        this.hardwareMap = hardwareMap;
         this.telemetry = telemetry;
     }
 
-    /**
-     * Called when Autonomous starts (from AutoSelector.start())
-     */
+    // Start autonomous
     public void start() {
-        pathState = 0;
-        pathTimer.reset();
-
-        // Build and follow your first Pedro Pathing path here
-        // follower.followPath(...);
+        follower.setPose(start);
+        buildPaths();
+        pathState = PathState.DRIVE_START;
     }
 
-    /**
-     * Called repeatedly inside the OpMode loop (from AutoSelector.loop())
-     */
+    // Update autonomous
     public void update() {
-        // Keep Pedro Pathing active
         follower.update();
+        autonomousPathUpdate();
+    }
 
-        // Autonomous State Machine
+    // Autonomous path states
+    public enum PathState {
+        DRIVE_START,
+        DRIVE_TO_PICK_POLLEN_A,
+        DRIVE_TO_SHOOT_POLLEN_A,
+        DRIVE_TO_PICK_POLLEN_B,
+        DRIVE_TO_SHOOT_POLLEN_B,
+        DONE
+    }
+
+    private PathState pathState;
+
+    // Robot poses
+    private final Pose start = poseFactory.of(80.01, 8.67, -90);
+
+    private final Pose shootPreloadtoPickPollenA = poseFactory.of(94.2697, 12.5844, -90);
+
+    private final Pose pickPollenAtoShootPollenAStart = poseFactory.of(94.2697, 12.5844, -90);
+    private final Pose pickPollenAtoShootPollenA = poseFactory.of(80.0137, 8.6739, -90);
+    private final Pose pickPollenAtoShootPollenAControl1 = poseFactory.of(86.3877, 18.0256, 0);
+
+    private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(80.0137, 8.6739, -90);
+    private final Pose shootPollenAtoPickPollenB = poseFactory.of(128.1444, 95.0307, 360);
+    private final Pose shootPollenAtoPickPollenBControl1 = poseFactory.of(120.4745, 39.5813, 0);
+
+    private final Pose pickPollenBtoShootPollenBStart = poseFactory.of(128.1444, 95.0307, 360);
+    private final Pose pickPollenBtoShootPollenB = poseFactory.of(84.2231, 132.7476, 90);
+
+    // Path declarations
+    private Path shootPreloadtoPickPollenAPath;
+    private Path pickPollenAtoShootPollenAPath;
+    private Path shootPollenAtoPickPollenBPath;
+    private Path pickPollenBtoShootPollenBPath;
+
+    // Build paths
+    public void buildPaths() {
+
+        shootPreloadtoPickPollenAPath = curve(start, pickPollenAtoShootPollenAControl1, shootPreloadtoPickPollenA).linear(start, shootPreloadtoPickPollenA);
+
+        pickPollenAtoShootPollenAPath = curve(pickPollenAtoShootPollenAStart, pickPollenAtoShootPollenAControl1, pickPollenAtoShootPollenA).linear(pickPollenAtoShootPollenAStart, pickPollenAtoShootPollenA);
+
+        shootPollenAtoPickPollenBPath = curve(shootPollenAtoPickPollenBStart, shootPollenAtoPickPollenBControl1, shootPollenAtoPickPollenB).linear(shootPollenAtoPickPollenBStart, shootPollenAtoPickPollenB);
+
+        pickPollenBtoShootPollenBPath = line(pickPollenBtoShootPollenBStart, pickPollenBtoShootPollenB).linear(pickPollenBtoShootPollenBStart, pickPollenBtoShootPollenB);
+
+    }
+
+    // Autonomous state machine
+    public void autonomousPathUpdate() {
         switch (pathState) {
-            case 0:
-                // Example state check
+
+            case DRIVE_START:
                 if (!follower.isBusy()) {
-                    pathState = 1;
-                    pathTimer.reset();
+                    follower.follow(shootPreloadtoPickPollenAPath);
+                    pathState = PathState.DRIVE_TO_PICK_POLLEN_A;
                 }
                 break;
 
-            case 1:
-                // Next step in pathing or mechanism action
+            case DRIVE_TO_PICK_POLLEN_A:
+                if (!follower.isBusy()) {
+                    follower.follow(pickPollenAtoShootPollenAPath);
+                    pathState = PathState.DRIVE_TO_SHOOT_POLLEN_A;
+                }
+                break;
+
+            case DRIVE_TO_SHOOT_POLLEN_A:
+                if (!follower.isBusy()) {
+                    follower.follow(shootPollenAtoPickPollenBPath);
+                    pathState = PathState.DRIVE_TO_PICK_POLLEN_B;
+                }
+                break;
+
+            case DRIVE_TO_PICK_POLLEN_B:
+                if (!follower.isBusy()) {
+                    follower.follow(pickPollenBtoShootPollenBPath);
+                    pathState = PathState.DRIVE_TO_SHOOT_POLLEN_B;
+                }
+                break;
+
+            case DRIVE_TO_SHOOT_POLLEN_B:
+                if (!follower.isBusy()) {
+                    pathState = PathState.DONE;
+                }
+                break;
+
+            case DONE:
                 break;
 
             default:
+                telemetry.addLine("No State Commanded");
                 break;
+
         }
 
-        // Telemetry specific to this path
-        telemetry.addData("Red Short A State", pathState);
-        telemetry.addData("Path Timer", pathTimer.seconds());
+        telemetry.addData("Path State", pathState);
+        telemetry.update();
     }
+
 }
-
-
-
-
-
-//1: Shoot preloaded pollen into blue side
-//2: Pick up 4 pollen from the flower right next to us and go to other side
-//3: Shoot 4 into other side
-//4: Go to pick up pollen from the flower on the side and come back and shoot
-//5: Go to park zone (or don't - not necessary)

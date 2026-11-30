@@ -116,7 +116,7 @@ public class AutoSelector extends OpMode {
             }
         }
 
-        // Live robot localization data on Driver Station
+        // Live robot localizationa data on Driver Station
 //        telemetry.addData("X Position", follower.getPose().getX());
 //        telemetry.addData("Y Position", follower.getPose().getY());
 //        telemetry.addData("Heading (Deg)", Math.toDegrees(follower.getPose().getHeading()));
