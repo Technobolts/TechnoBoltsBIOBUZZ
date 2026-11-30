@@ -17,10 +17,10 @@ public class GateServo extends LinearOpMode{
 
         while (opModeIsActive()) {
             if (gamepad1.a) {
-                gate.setPosition(-0.5);
+                gate.setPosition(0.45);
             }
             else {
-                gate.setPosition(0);
+                gate.setPosition(0.8);
             }
         }
     }

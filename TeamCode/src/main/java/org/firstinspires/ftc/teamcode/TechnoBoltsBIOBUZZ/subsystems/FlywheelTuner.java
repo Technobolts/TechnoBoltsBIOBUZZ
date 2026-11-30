@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
 @TeleOp
@@ -11,7 +12,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 public class FlywheelTuner extends OpMode {
     public DcMotorEx ShooterRight, ShooterLeft;
 
-    public double highVelocity = 1500;
+    public double highVelocity = 1300;
 
     public double lowVelocity = 900;
 
@@ -32,7 +33,7 @@ public class FlywheelTuner extends OpMode {
         ShooterLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 //        ShooterRight = hardwareMap.get(DcMotorEx.class, "rightDeposit");
 //        ShooterRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-//        ShooterRight.setDirection(DcMotorSimple.Direction.REVERSE);
+        ShooterLeft.setDirection(DcMotorSimple.Direction.REVERSE);
         PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P, 0,0,F);
         ShooterLeft.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,pidfCoefficients);
 //        ShooterRight.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,pidfCoefficients);
@@ -94,5 +95,5 @@ public class FlywheelTuner extends OpMode {
     }
 }
 
-// P = 100.8500
-// F = 12.6300
+// P = 116
+// F = 16
