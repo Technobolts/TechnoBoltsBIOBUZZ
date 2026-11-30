@@ -28,7 +28,7 @@ public class FlywheelTuner extends OpMode {
 
     @Override
     public void init() {
-        ShooterLeft = hardwareMap.get(DcMotorEx.class, "leftOuttake");
+        ShooterLeft = hardwareMap.get(DcMotorEx.class, "turretShooter");
         ShooterLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 //        ShooterRight = hardwareMap.get(DcMotorEx.class, "rightDeposit");
 //        ShooterRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);

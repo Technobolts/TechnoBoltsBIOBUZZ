@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
@@ -11,91 +10,111 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 public class DFAutoAlign {
 
-    // ==========================================
-    // CONFIGURATION
-    // ==========================================
+    private Servo turret;
+    private GoBildaPinpointDriver pinpoint;
 
-    private static final double FIELD_SIZE = 144.0;
-    private static final double MIDFIELD_X = 72.0;
+    // Pinpoint offsets (copied from Pedro Constants.java)
+    private static final double X_OFFSET = 5.341258612204725;
+    private static final double Y_OFFSET = -4.328230610043984;
 
-    private static final double START_X = 144.0;
-    private static final double START_Y = 48.0;
-    private static final double START_HEADING = 0.0;
+    // ===== POD DIRECTIONS (copied from Pedro Constants.java) =====
+    private static final GoBildaPinpointDriver.EncoderDirection X_POD_DIRECTION =
+            GoBildaPinpointDriver.EncoderDirection.FORWARD;
+    private static final GoBildaPinpointDriver.EncoderDirection Y_POD_DIRECTION =
+            GoBildaPinpointDriver.EncoderDirection.REVERSED;
 
-    // Gear ratio: 240 / 100
-    private static final double GEAR_RATIO = 2.4;
+    // Starting position
+    public static final double START_X = 59.0;
+    public static final double START_Y = 130.0;
+    public static final double START_HEADING = 270.0;
 
-    // Assumes a standard 180-degree positional servo
-    private static final double SERVO_TRAVEL_DEGREES = 180.0;
+    // Field targets
+    private static final double RED_X = 58.0;
+    private static final double BLUE_X = 84.0;
 
-    private static final double SERVO_CENTER = 0.5;
+    private static final double BOTTOM_Y = 58.0;
+    private static final double TOP_Y = 82.0;
 
-    // Change to -1 if the turret turns in the wrong direction
+    private static final double MIDPOINT_Y = 70.75;
+
+    // ===== BOTTOM GOAL SHIFT (starting values) =====
+    private static final double START_BOTTOM_X_SHIFT = 0.0;
+    private static final double START_BOTTOM_Y_SHIFT = 0.0;
+
+    // These change live when you press the D-pad
+    private double bottomXShift = START_BOTTOM_X_SHIFT;
+    private double bottomYShift = START_BOTTOM_Y_SHIFT;
+
+    // Gear ratio (servo on 100 gear, turret on 240 gear)
+    private static final double BIG_GEAR_TEETH = 240.0;
+    private static final double SMALL_GEAR_TEETH = 100.0;
+    private static final double SERVO_TURNS = 5.0;
+
+    public static final double TURRET_RANGE_DEGREES =
+            SERVO_TURNS * 360.0
+                    * SMALL_GEAR_TEETH / BIG_GEAR_TEETH;
+
+    // Turret calibration
+    private static final double CENTER_POSITION = 0.5;
     private static final double TURRET_DIRECTION = 1.0;
+    private static final double FORWARD_OFFSET_DEGREES = 0.0;
 
-    // Mechanical calibration offset
-    private static final double TURRET_ZERO_OFFSET = 0.0;
+    // ===== WRAP POINT =====
+    // The turret can point anywhere from (WRAP_POINT - 360) up to WRAP_POINT.
+    // When the goal goes past WRAP_POINT, the turret snaps around to the other side.
+    // 0 = straight ahead, 90 = left, 180 = behind, -90 = right.
+    // 180 means it snaps when the goal is directly behind the robot.
+    // Example: 250 lets it keep turning 70 degrees further past "behind" in the + direction.
+    // Keep this number between -15 and 375 so the servo can reach every angle.
+    private static final double WRAP_POINT_DEGREES = 210.0;
 
-    // Hysteresis prevents switching due to small position fluctuations
-    private static final double MIDFIELD_HYSTERESIS = 2.0;
-
-    // ==========================================
-    // GOAL COORDINATES (INCHES)
-    // ==========================================
-
-    // Approximate positions based on your field diagram
-    private static final double RED_RIGHT_X = 144.0;
-    private static final double RED_RIGHT_Y = 96.0;
-
-    private static final double RED_BOTTOM_X = 96.0;
-    private static final double RED_BOTTOM_Y = 0.0;
-
-    private static final double BLUE_LEFT_X = 0.0;
-    private static final double BLUE_LEFT_Y = 48.0;
-
-    private static final double BLUE_TOP_X = 48.0;
-    private static final double BLUE_TOP_Y = 144.0;
-
-    // ==========================================
-    // HARDWARE
-    // ==========================================
-
-    public Servo turret;
-    public GoBildaPinpointDriver pinpoint;
-
+    // Robot position
     private double robotX;
     private double robotY;
     private double robotHeading;
 
-    private boolean crossedMidfield = false;
-    private boolean isBlue = false;
+    // Raw pod counts (for debugging)
+    private int encoderX;
+    private int encoderY;
 
+    // Target position
     private double targetX;
     private double targetY;
-    private double targetServoPosition;
-    private double targetTurretAngle;
+    private double targetDistance;
+    private String targetName = "None";
 
-    // ==========================================
-    // INITIALIZATION
-    // ==========================================
+    // Calculations
+    private double fieldAngle;
+    private double turretAngle;
 
-    public void initialize(
-            HardwareMap hwMap,
+    private double requestedServoPosition;
+    private double actualServoPosition;
+
+    private boolean servoClamped;
+
+    public void initTurret(HardwareMap hardwareMap) {
+
+        turret = hardwareMap.get(
+                Servo.class,
+                "turret"
+        );
+
+        turret.setPosition(CENTER_POSITION);
+    }
+
+    public void initPinpoint(
+            HardwareMap hardwareMap,
             Pose2D startingPose
     ) {
 
-        turret = hwMap.get(Servo.class, "turret");
-
-        pinpoint = hwMap.get(
+        pinpoint = hardwareMap.get(
                 GoBildaPinpointDriver.class,
                 "pinpoint"
         );
 
-        turret.setPosition(SERVO_CENTER);
-
         pinpoint.setOffsets(
-                -3.6,
-                -6.46,
+                X_OFFSET,
+                Y_OFFSET,
                 DistanceUnit.INCH
         );
 
@@ -104,257 +123,192 @@ public class DFAutoAlign {
         );
 
         pinpoint.setEncoderDirections(
-                GoBildaPinpointDriver.EncoderDirection.REVERSED,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD
+                X_POD_DIRECTION,
+                Y_POD_DIRECTION
         );
 
         pinpoint.recalibrateIMU();
-
         pinpoint.setPosition(startingPose);
-
-        robotX = START_X;
-        robotY = START_Y;
-        robotHeading = START_HEADING;
-
-        crossedMidfield = false;
-
-        updateGoal();
     }
 
-    // ==========================================
-    // RESET
-    // ==========================================
-
-    public void reset(Pose2D resetPose) {
-
-        pinpoint.recalibrateIMU();
-        pinpoint.setPosition(resetPose);
-
-        crossedMidfield = false;
-
-        turret.setPosition(SERVO_CENTER);
+    public void resetPosition(Pose2D startingPose) {
+        pinpoint.setPosition(startingPose);
     }
 
-    // ==========================================
-    // ALLIANCE
-    // ==========================================
-
-    public void setAlliance(boolean blue) {
-
-        isBlue = blue;
-
-        updateGoal();
+    public void centerTurret() {
+        turret.setPosition(CENTER_POSITION);
     }
 
-    public boolean isBlueAlliance() {
-        return isBlue;
+    // ===== Live tuning for the bottom goal =====
+
+    public void adjustBottomShift(double xChange, double yChange) {
+        bottomXShift += xChange;
+        bottomYShift += yChange;
     }
 
-    // ==========================================
-    // PINPOINT LOCALIZATION
-    // ==========================================
+    public void resetBottomShift() {
+        bottomXShift = START_BOTTOM_X_SHIFT;
+        bottomYShift = START_BOTTOM_Y_SHIFT;
+    }
 
-    public void updateLocalization() {
+    public double getBottomXShift() {
+        return bottomXShift;
+    }
+
+    public double getBottomYShift() {
+        return bottomYShift;
+    }
+
+    public void updateRobotPosition() {
 
         pinpoint.update();
 
-        Pose2D position = pinpoint.getPosition();
+        robotX = pinpoint.getPosX(DistanceUnit.INCH);
+        robotY = pinpoint.getPosY(DistanceUnit.INCH);
+        robotHeading = pinpoint.getHeading(AngleUnit.DEGREES);
 
-        robotX = position.getX(DistanceUnit.INCH);
-        robotY = position.getY(DistanceUnit.INCH);
+        encoderX = pinpoint.getEncoderX();
+        encoderY = pinpoint.getEncoderY();
+    }
 
-        robotHeading = pinpoint.getHeading(
-                AngleUnit.DEGREES
+    public void autoAlign(boolean isBlue) {
+
+        // Continuously update Pinpoint
+        updateRobotPosition();
+
+        // Select alliance target
+        targetX = isBlue ? BLUE_X : RED_X;
+
+        // Select upper or lower goal
+        boolean isTop = robotY > MIDPOINT_Y;
+
+        targetY = isTop ? TOP_Y : BOTTOM_Y;
+
+        // Shift the bottom goal
+        if (!isTop) {
+            targetX += bottomXShift;
+            targetY += bottomYShift;
+        }
+
+        if (isBlue && isTop) {
+            targetName = "Top Blue";
+        } else if (isBlue) {
+            targetName = "Bottom Blue";
+        } else if (isTop) {
+            targetName = "Top Red";
+        } else {
+            targetName = "Bottom Red";
+        }
+
+        // Calculate target distance
+        double deltaX = targetX - robotX;
+        double deltaY = targetY - robotY;
+
+        targetDistance = Math.hypot(deltaX, deltaY);
+
+        // Calculate field angle
+        fieldAngle = Math.toDegrees(
+                Math.atan2(deltaY, deltaX)
         );
 
-        updateGoal();
+        // Calculate robot-relative angle, then wrap it at the wrap point
+        turretAngle = wrapAngle(
+                fieldAngle - robotHeading - FORWARD_OFFSET_DEGREES
+        );
+
+        // Convert angle into servo position
+        requestedServoPosition =
+                CENTER_POSITION
+                        + (turretAngle / TURRET_RANGE_DEGREES)
+                        * TURRET_DIRECTION;
+
+        // Clamp servo position
+        servoClamped =
+                requestedServoPosition < 0.0
+                        || requestedServoPosition > 1.0;
+
+        actualServoPosition = Math.max(
+                0.0,
+                Math.min(1.0, requestedServoPosition)
+        );
+
+        // Send new servo command every loop
+        turret.setPosition(actualServoPosition);
     }
 
-    // ==========================================
-    // MIDFIELD DETECTION
-    // ==========================================
+    // Puts the angle in the range (WRAP_POINT - 360) to WRAP_POINT
+    private double wrapAngle(double angle) {
 
-    private void updateGoal() {
-
-        if (!crossedMidfield &&
-                robotX < MIDFIELD_X - MIDFIELD_HYSTERESIS) {
-
-            crossedMidfield = true;
+        while (angle > WRAP_POINT_DEGREES) {
+            angle -= 360.0;
         }
 
-        else if (crossedMidfield &&
-                robotX > MIDFIELD_X + MIDFIELD_HYSTERESIS) {
-
-            crossedMidfield = false;
-        }
-
-        if (!isBlue) {
-
-            if (!crossedMidfield) {
-
-                targetX = RED_RIGHT_X;
-                targetY = RED_RIGHT_Y;
-
-            } else {
-
-                targetX = RED_BOTTOM_X;
-                targetY = RED_BOTTOM_Y;
-            }
-
-        } else {
-
-            if (!crossedMidfield) {
-
-                targetX = BLUE_TOP_X;
-                targetY = BLUE_TOP_Y;
-
-            } else {
-
-                targetX = BLUE_LEFT_X;
-                targetY = BLUE_LEFT_Y;
-            }
-        }
-    }
-
-    // ==========================================
-    // ANGLE CALCULATION
-    // ==========================================
-
-    private double normalizeAngle(double angle) {
-
-        while (angle > 180) {
-            angle -= 360;
-        }
-
-        while (angle < -180) {
-            angle += 360;
+        while (angle <= WRAP_POINT_DEGREES - 360.0) {
+            angle += 360.0;
         }
 
         return angle;
     }
 
-    public double getTargetAngle() {
+    // Telemetry getters
 
-        double deltaX = targetX - robotX;
-        double deltaY = targetY - robotY;
-
-        double absoluteAngle = Math.toDegrees(
-                Math.atan2(deltaY, deltaX)
-        );
-
-        double relativeAngle = normalizeAngle(
-                absoluteAngle - robotHeading
-        );
-
-        return relativeAngle;
-    }
-
-    // ==========================================
-    // GEAR RATIO CONVERSION
-    // ==========================================
-
-    public double calculateServoPosition() {
-
-        targetTurretAngle =
-                getTargetAngle() + TURRET_ZERO_OFFSET;
-
-        double servoRotation =
-                (targetTurretAngle * GEAR_RATIO)
-                        * TURRET_DIRECTION;
-
-        double position =
-                SERVO_CENTER +
-                        (servoRotation / SERVO_TRAVEL_DEGREES);
-
-        return clamp(position, 0.0, 1.0);
-    }
-
-    // ==========================================
-    // AUTOMATIC ALIGNMENT
-    // ==========================================
-
-    public double autoAlign() {
-
-        targetServoPosition = calculateServoPosition();
-
-        turret.setPosition(targetServoPosition);
-
-        return targetServoPosition;
-    }
-
-    // ==========================================
-    // SERVO CONTROLS
-    // ==========================================
-
-    public void centerTurret() {
-
-        turret.setPosition(SERVO_CENTER);
-    }
-
-    public double getServoPosition() {
-
-        return turret.getPosition();
-    }
-
-    public double getTurretAngle() {
-
-        return ((turret.getPosition() - SERVO_CENTER)
-                * SERVO_TRAVEL_DEGREES)
-                / GEAR_RATIO;
-    }
-
-    public void stop() {
-
-        if (turret != null) {
-            turret.setPosition(turret.getPosition());
-        }
-    }
-
-    // ==========================================
-    // TELEMETRY GETTERS
-    // ==========================================
-
-    public double getX() {
+    public double getRobotX() {
         return robotX;
     }
 
-    public double getY() {
+    public double getRobotY() {
         return robotY;
     }
 
-    public double getHeading() {
+    public double getRobotHeading() {
         return robotHeading;
     }
 
-    public double getGoalX() {
+    public int getEncoderX() {
+        return encoderX;
+    }
+
+    public int getEncoderY() {
+        return encoderY;
+    }
+
+    public double getTargetX() {
         return targetX;
     }
 
-    public double getGoalY() {
+    public double getTargetY() {
         return targetY;
     }
 
-    public boolean hasCrossedMidfield() {
-        return crossedMidfield;
+    public double getTargetDistance() {
+        return targetDistance;
     }
 
-    public double getCalculatedTargetAngle() {
-        return targetTurretAngle;
+    public String getTargetName() {
+        return targetName;
     }
 
-    public double getTargetServoPosition() {
-        return targetServoPosition;
+    public double getFieldAngle() {
+        return fieldAngle;
     }
 
-    private double clamp(
-            double value,
-            double minimum,
-            double maximum
-    ) {
+    public double getTurretAngle() {
+        return turretAngle;
+    }
 
-        return Math.max(
-                minimum,
-                Math.min(maximum, value)
-        );
+    public double getRequestedServoPosition() {
+        return requestedServoPosition;
+    }
+
+    public double getActualServoPosition() {
+        return actualServoPosition;
+    }
+
+    public boolean isServoClamped() {
+        return servoClamped;
+    }
+
+    public double getTurretRange() {
+        return TURRET_RANGE_DEGREES;
     }
 }
