@@ -4,7 +4,6 @@ import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 //import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
-
 @Autonomous(name = "Auto Selector", group = "Autonomous")
 public class AutoSelector extends OpMode {
 
