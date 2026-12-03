@@ -49,13 +49,13 @@ public class AutoBlueShortB {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(81.2709, 8.2226, -90);
+    private final Pose start = poseFactory.of(81.2709, 8.2226, 270);
 
-    private final Pose shootPreloadtoPickPollenA = poseFactory.of(94.2697, 12.5844, -90);
+    private final Pose shootPreloadtoPickPollenA = poseFactory.of(94.2697, 12.5844, 270);
     private final Pose shootPreloadtoPickPollenAControl1 = poseFactory.of(86.3877, 18.0256, 0);
 
-    private final Pose pickPollenAtoParkStart = poseFactory.of(94.2697, 12.5844, -90);
-    private final Pose pickPollenAtoPark = poseFactory.of(131.6245, 34.7459, -90);
+    private final Pose pickPollenAtoParkStart = poseFactory.of(94.2697, 12.5844, 270);
+    private final Pose pickPollenAtoPark = poseFactory.of(131.6245, 34.7459, 270);
 
     // Path declarations
     private Path shootPreloadtoPickPollenAPath;

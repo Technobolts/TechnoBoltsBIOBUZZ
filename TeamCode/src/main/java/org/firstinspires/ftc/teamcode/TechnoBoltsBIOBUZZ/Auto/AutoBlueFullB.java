@@ -51,15 +51,15 @@ public class AutoBlueFullB {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(80.01, 8.67, -90);
+    private final Pose start = poseFactory.of(80.01, 8.67, 270);
 
-    private final Pose shootPreloadtoPickPollenA = poseFactory.of(94.2697, 12.5844, -90);
+    private final Pose shootPreloadtoPickPollenA = poseFactory.of(94.2697, 12.5844, 270);
 
-    private final Pose pickPollenAtoShootPollenAStart = poseFactory.of(94.2697, 12.5844, -90);
-    private final Pose pickPollenAtoShootPollenA = poseFactory.of(80.0137, 8.6739, -90);
+    private final Pose pickPollenAtoShootPollenAStart = poseFactory.of(94.2697, 12.5844, 270);
+    private final Pose pickPollenAtoShootPollenA = poseFactory.of(80.0137, 8.6739, 270);
     private final Pose pickPollenAtoShootPollenAControl1 = poseFactory.of(86.3877, 18.0256, 0);
 
-    private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(80.0137, 8.6739, -90);
+    private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(80.0137, 8.6739, 270);
     private final Pose shootPollenAtoPickPollenB = poseFactory.of(128.1444, 95.0307, 360);
     private final Pose shootPollenAtoPickPollenBControl1 = poseFactory.of(120.4745, 39.5813, 0);
 

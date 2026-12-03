@@ -51,7 +51,7 @@ public class AutoRedFullB {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(58.3881, 8.9647, -90);
+    private final Pose start = poseFactory.of(58.3881, 8.9647, 270);
 
     private final Pose shootPreloadtoPickPollenA = poseFactory.of(13.546, 46.683, 360);
 

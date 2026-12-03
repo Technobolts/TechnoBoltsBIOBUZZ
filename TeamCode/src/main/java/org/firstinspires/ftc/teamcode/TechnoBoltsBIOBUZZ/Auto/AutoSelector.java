@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.Auto;
 import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-//import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 @Autonomous(name = "Auto Selector", group = "Autonomous")
 public class AutoSelector extends OpMode {
 
@@ -35,7 +35,7 @@ public class AutoSelector extends OpMode {
 
     @Override
     public void init() {
-//        follower = Constants.createFollower(hardwareMap);
+        follower = Constants.create(hardwareMap);
 
         // Instantiate all 8 auto path options
         redShortA  = new AutoRedShortA(follower, hardwareMap, telemetry);

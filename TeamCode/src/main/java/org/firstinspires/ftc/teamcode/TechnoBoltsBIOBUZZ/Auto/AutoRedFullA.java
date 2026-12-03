@@ -57,14 +57,14 @@ public class AutoRedFullA {
     private final Pose shootPreloadtoPickPollenControl1 = poseFactory.of(59, 116.058, 0);
 
     private final Pose pickPollentoshootPollenAStart = poseFactory.of(46.5189, 130.3344, 90);
-    private final Pose pickPollentoshootPollenA = poseFactory.of(58.3794, 8.9624, -90);
+    private final Pose pickPollentoshootPollenA = poseFactory.of(58.3794, 8.9624, 270);
     private final Pose pickPollentoshootPollenAControl1 = poseFactory.of(2.6072, 68.6908, 0);
 
-    private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(58.3794, 8.9624, -90);
+    private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(58.3794, 8.9624, 270);
     private final Pose shootPollenAtoPickPollenB = poseFactory.of(13.55, 46.68, 180);
 
     private final Pose pickPollenBtoshootPollenBStart = poseFactory.of(10.0468, 46.915, 180);
-    private final Pose pickPollenBtoshootPollenB = poseFactory.of(58.3881, 8.9647, -90);
+    private final Pose pickPollenBtoshootPollenB = poseFactory.of(58.3881, 8.9647, 270);
 
     // Path declarations
     private Path shootPreloadtoPickPollenPath;

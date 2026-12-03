@@ -48,7 +48,7 @@ public class AutoRedShortB {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(58.3881, 8.9647, -90);
+    private final Pose start = poseFactory.of(58.3881, 8.9647, 270);
     private final Pose shootPreloadtoPickPollen = poseFactory.of(13.546, 46.683, 360);
     private final Pose shootPollenAtoPickPollenBStart = poseFactory.of(13.546, 46.683, 360);
     private final Pose pickPollentoPark = poseFactory.of(9.5728, 106.6436, 360);
