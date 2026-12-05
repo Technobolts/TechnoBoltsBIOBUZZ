@@ -47,8 +47,8 @@ public class ShooterTuner extends OpMode {
     private Servo gate;
 
     // Shooter PIDF
-    private static final double SHOOTER_P = 116;
-    private static final double SHOOTER_F = 16;
+    private static final double SHOOTER_P = 200;
+    private static final double SHOOTER_F = 17;
 
     // Gate servo positions
     private static final double GATE_CLOSED = 0.6;
