@@ -95,5 +95,5 @@ public class FlywheelTuner extends OpMode {
     }
 }
 
-// P = 200
+// P = 300
 // F = 17

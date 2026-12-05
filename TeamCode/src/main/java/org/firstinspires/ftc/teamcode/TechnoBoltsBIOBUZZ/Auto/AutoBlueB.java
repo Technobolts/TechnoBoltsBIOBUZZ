@@ -7,6 +7,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 
 public class AutoBlueB {
@@ -45,16 +46,18 @@ public class AutoBlueB {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(82.645, 13.068, 90);
-    private final Pose startPostoPark = poseFactory.of(131.1071, 39.0984, 90);
+
+    private final Pose start = poseFactory.of(82, 8.0, 90);
+    private final Pose path1 = poseFactory.of(125.0608, 24.4349, 90);
+    private final Pose path1Control1 = poseFactory.of(78.2622, 26.2282, 0);
 
     // Path declarations
     private Path startPostoParkPath;
 
     // Build paths
     public void buildPaths() {
-        startPostoParkPath = line(start, startPostoPark)
-                .linear(start, startPostoPark);
+        startPostoParkPath = curve(start, path1Control1, path1)
+                .linear(start, path1);
     }
 
     // Autonomous state machine

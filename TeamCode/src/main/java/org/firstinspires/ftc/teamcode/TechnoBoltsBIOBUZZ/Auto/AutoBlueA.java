@@ -45,8 +45,8 @@ public class AutoBlueA {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(83.8301, 133.2364, 90);
-    private final Pose shootPreloadtoPark = poseFactory.of(131.1071, 39.0984, 90);
+    private final Pose start = poseFactory.of(83.8301, 133.2364, 270);
+    private final Pose shootPreloadtoPark = poseFactory.of(127.1071, 50, 270);
     private final Pose shootPreloadtoParkControl1 = poseFactory.of(121.9609, 113.4815, 0);
 
     // Path declarations

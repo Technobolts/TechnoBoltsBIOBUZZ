@@ -38,7 +38,7 @@ public class RobotTeleOp extends OpMode {
     private DcMotorEx shooter;
     private Servo gate;
 
-    private static final double SHOOTER_P = 200;
+    private static final double SHOOTER_P = 300;
     private static final double SHOOTER_F = 17;
 
     private static final double MAX_MANUAL_VELOCITY = 1200;
@@ -328,7 +328,7 @@ public class RobotTeleOp extends OpMode {
         lastIntakeButton = button;
 
         intake.setPower(
-                intakeOn ? -0.7 : 0.0
+                intakeOn ? -1 : 0.0
         );
     }
 

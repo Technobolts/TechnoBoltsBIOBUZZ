@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 
 public class AutoRedA {
@@ -48,15 +49,18 @@ public class AutoRedA {
     private PathState pathState;
 
     // Robot poses
-    private final Pose start = poseFactory.of(58.2464, 129.5609, 90);
-    private final Pose startPostoPark = poseFactory.of(9.9907, 106.4116, 90);
+
+    private final Pose start = poseFactory.of(60, 133, 270);
+    private final Pose path1 = poseFactory.of(12, 117, 270);
+    private final Pose path1Control1 = poseFactory.of(60.7884, 109.7987, 0);
 
     // Path declarations
     private Path startPostoParkPath;
 
     // Build paths
     public void buildPaths() {
-        startPostoParkPath = line(start, startPostoPark).linear(start, startPostoPark);
+        startPostoParkPath = curve(start, path1Control1, path1)
+                .linear(start, path1);
     }
 
     // Autonomous state machine

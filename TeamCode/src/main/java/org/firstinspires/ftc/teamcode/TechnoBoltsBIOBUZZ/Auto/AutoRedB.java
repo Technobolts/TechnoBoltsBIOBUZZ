@@ -47,7 +47,7 @@ public class AutoRedB {
 
     // Robot poses
     private final Pose start = poseFactory.of(58.063, 8.8834, 90);
-    private final Pose shootPreloadToPark = poseFactory.of(9.9907, 106.4116, 90);
+    private final Pose shootPreloadToPark = poseFactory.of(13.9907, 93.4116, 90);
     private final Pose shootPreloadToParkControl1 = poseFactory.of(17.7792, 53.1208, 0);
 
     // Path declarations
