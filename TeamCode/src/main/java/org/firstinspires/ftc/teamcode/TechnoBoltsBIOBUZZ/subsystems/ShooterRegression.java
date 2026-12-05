@@ -53,8 +53,8 @@ public class ShooterRegression {
      */
 
     public static final double A = 0.0;
-    public static final double B = 4.800181;
-    public static final double C = 997.8650;
+    public static final double B = 1.164885;
+    public static final double C = 1025.8549;
 
     // Original tested range for the old regression
     public static final double LEGACY_MIN_DISTANCE = 16;
