@@ -1,5 +1,4 @@
-
-package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.TeleOp;
+package org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.TeleOp.Runs;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -19,8 +18,30 @@ import org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems.MecanumDrive
 import org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems.PoseFusion;
 import org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems.ShooterRegression;
 
-@TeleOp(name = "Robot TeleOp")
-public class RobotTeleOp extends OpMode {
+/*
+ * ONE TELEOP FOR EVERYTHING
+ *
+ * DURING INIT (gamepad 1) - set up the match:
+ *   A                 = switch alliance (Blue / Red)
+ *   D-pad right/left  = start X  + / -
+ *   D-pad up/down     = start Y  + / -
+ *   B / X             = start heading + / -
+ *   Y                 = put the start pose back to the defaults below
+ *   Hold RIGHT bumper = big steps   (6 in, 90 degrees)
+ *   Hold LEFT bumper  = fine steps  (0.25 in, 1 degree)
+ *   No bumper         = normal steps (1 in, 5 degrees)
+ *   Place the robot on the start pose shown, THEN press play.
+ *
+ * DURING THE MATCH
+ *   Gamepad 1: sticks drive, Y = Limelight corrections on / off
+ *   Gamepad 2: right bumper = intake on / off, A = gate (hold), B = shooter on / off,
+ *              right stick Y = manual shooter speed,
+ *              left bumper = turret manual / auto,
+ *              right stick X = emergency turret control,
+ *              D-pad left/right = nudge turret, D-pad up = center turret
+ */
+@TeleOp
+public class TeleOpRedB extends OpMode {
 
     private final MecanumDrivetrain drivetrain =
             new MecanumDrivetrain();
@@ -47,16 +68,32 @@ public class RobotTeleOp extends OpMode {
     private static final double GATE_CLOSED = 0.6;
     private static final double GATE_OPEN = 0.45;
 
-    private static final Pose2D STARTING_POSE =
-            new Pose2D(
-                    DistanceUnit.INCH,
-                    DFAutoAlign.START_X,
-                    DFAutoAlign.START_Y,
-                    AngleUnit.DEGREES,
-                    DFAutoAlign.START_HEADING
-            );
+    // ==========================================
+    // START POSE
+    //
+    // Where the robot sits when the match starts (field inches and degrees).
+    // These are the DEFAULTS. You can also change them while the TeleOp is in
+    // INIT (see the controls at the top of this file), no need to edit code.
+    // ==========================================
+    private static final double DEFAULT_START_X = 14;
+    private static final double DEFAULT_START_Y = 93.0;
+    private static final double DEFAULT_START_HEADING = 90.0;
 
-    private boolean isBlue = true;
+    private static final double FIELD_SIZE_INCHES = 144.0;
+
+    private static final double POSITION_STEP = 1.0;
+    private static final double BIG_POSITION_STEP = 6.0;
+    private static final double FINE_POSITION_STEP = 0.25;
+
+    private static final double HEADING_STEP = 5.0;
+    private static final double BIG_HEADING_STEP = 90.0;
+    private static final double FINE_HEADING_STEP = 1.0;
+
+    private double startX = DEFAULT_START_X;
+    private double startY = DEFAULT_START_Y;
+    private double startHeading = DEFAULT_START_HEADING;
+
+    private boolean isBlue = false;
 
     private boolean shooterOn = false;
     private boolean manualShooter = false;
@@ -66,6 +103,15 @@ public class RobotTeleOp extends OpMode {
     private boolean lastShooterButton = false;
     private boolean lastIntakeButton = false;
     private boolean lastFusionButton = false;
+
+    // Start pose buttons (INIT only)
+    private boolean lastStartRight = false;
+    private boolean lastStartLeft = false;
+    private boolean lastStartUp = false;
+    private boolean lastStartDown = false;
+    private boolean lastStartTurnLeft = false;
+    private boolean lastStartTurnRight = false;
+    private boolean lastStartReset = false;
 
     // Emergency / manual turret control (Gamepad 2)
     // Left bumper: toggle manual / automatic turret
@@ -124,9 +170,10 @@ public class RobotTeleOp extends OpMode {
 
         autoAlign.initTurret(hardwareMap);
 
+        // The real start pose is set again in start(), after you adjust it in INIT
         autoAlign.initPinpoint(
                 hardwareMap,
-                STARTING_POSE
+                startPose()
         );
 
         limelight.init(hardwareMap);
@@ -147,6 +194,7 @@ public class RobotTeleOp extends OpMode {
     @Override
     public void init_loop() {
 
+        // Alliance
         boolean allianceButton = gamepad1.a;
 
         if (allianceButton && !lastAlliance) {
@@ -155,12 +203,30 @@ public class RobotTeleOp extends OpMode {
 
         lastAlliance = allianceButton;
 
+        // Start pose
+        updateStartPose();
+
         telemetry.addData(
                 "ALLIANCE",
                 isBlue ? "BLUE" : "RED"
         );
 
+        telemetry.addData(
+                "START POSE (X / Y / Heading)",
+                "%.2f / %.2f / %.1f",
+                startX,
+                startY,
+                startHeading
+        );
+
+        telemetry.addLine("Place the robot on this pose, then press play.");
+
+        telemetry.addLine("--------------------------------");
+
         telemetry.addLine("Gamepad 1 A: switch alliance");
+        telemetry.addLine("D-pad: X (left/right) and Y (up/down)");
+        telemetry.addLine("B / X: heading + / -     Y: back to defaults");
+        telemetry.addLine("Right bumper = big steps, left bumper = fine steps");
 
         telemetry.update();
     }
@@ -168,9 +234,18 @@ public class RobotTeleOp extends OpMode {
     @Override
     public void start() {
 
-        autoAlign.resetPosition(STARTING_POSE);
+        autoAlign.resetPosition(startPose());
 
         autoAlign.centerTurret();
+
+        // Buttons still held from INIT should not count as a new press
+        lastFusionButton = gamepad1.y;
+        lastShooterButton = gamepad2.b;
+        lastIntakeButton = gamepad2.right_bumper;
+        lastTurretButton = gamepad2.left_bumper;
+        lastDpadLeft = gamepad2.dpad_left;
+        lastDpadRight = gamepad2.dpad_right;
+        lastDpadUp = gamepad2.dpad_up;
     }
 
     @Override
@@ -228,6 +303,95 @@ public class RobotTeleOp extends OpMode {
         }
 
         limelight.stop();
+    }
+
+    // ==========================================
+    // START POSE
+    // ==========================================
+
+    private Pose2D startPose() {
+
+        return new Pose2D(
+                DistanceUnit.INCH,
+                startX,
+                startY,
+                AngleUnit.DEGREES,
+                startHeading
+        );
+    }
+
+    private void updateStartPose() {
+
+        double positionStep = POSITION_STEP;
+        double headingStep = HEADING_STEP;
+
+        if (gamepad1.right_bumper) {
+
+            positionStep = BIG_POSITION_STEP;
+            headingStep = BIG_HEADING_STEP;
+
+        } else if (gamepad1.left_bumper) {
+
+            positionStep = FINE_POSITION_STEP;
+            headingStep = FINE_HEADING_STEP;
+        }
+
+        boolean right = gamepad1.dpad_right;
+        boolean left = gamepad1.dpad_left;
+        boolean up = gamepad1.dpad_up;
+        boolean down = gamepad1.dpad_down;
+        boolean turnLeft = gamepad1.b;
+        boolean turnRight = gamepad1.x;
+        boolean reset = gamepad1.y;
+
+        if (right && !lastStartRight) {
+            startX += positionStep;
+        }
+
+        if (left && !lastStartLeft) {
+            startX -= positionStep;
+        }
+
+        if (up && !lastStartUp) {
+            startY += positionStep;
+        }
+
+        if (down && !lastStartDown) {
+            startY -= positionStep;
+        }
+
+        if (turnLeft && !lastStartTurnLeft) {
+            startHeading += headingStep;
+        }
+
+        if (turnRight && !lastStartTurnRight) {
+            startHeading -= headingStep;
+        }
+
+        if (reset && !lastStartReset) {
+
+            startX = DEFAULT_START_X;
+            startY = DEFAULT_START_Y;
+            startHeading = DEFAULT_START_HEADING;
+        }
+
+        lastStartRight = right;
+        lastStartLeft = left;
+        lastStartUp = up;
+        lastStartDown = down;
+        lastStartTurnLeft = turnLeft;
+        lastStartTurnRight = turnRight;
+        lastStartReset = reset;
+
+        // Keep the numbers on the field and the heading between 0 and 360
+        startX = Math.max(0.0, Math.min(FIELD_SIZE_INCHES, startX));
+        startY = Math.max(0.0, Math.min(FIELD_SIZE_INCHES, startY));
+
+        startHeading = startHeading % 360.0;
+
+        if (startHeading < 0.0) {
+            startHeading += 360.0;
+        }
     }
 
     // ==========================================
@@ -385,8 +549,8 @@ public class RobotTeleOp extends OpMode {
                 turretManual
                         ? "MANUAL - Left bumper = AUTO"
                         : (autoAlign.isTurretHeld()
-                           ? "AUTO (holding still)"
-                           : "AUTO")
+                        ? "AUTO (holding still)"
+                        : "AUTO")
         );
 
         telemetry.addData(
@@ -398,6 +562,14 @@ public class RobotTeleOp extends OpMode {
         telemetry.addData(
                 "Alliance",
                 isBlue ? "BLUE" : "RED"
+        );
+
+        telemetry.addData(
+                "Start Pose Used (X / Y / Heading)",
+                "%.2f / %.2f / %.1f",
+                startX,
+                startY,
+                startHeading
         );
 
         telemetry.addData(

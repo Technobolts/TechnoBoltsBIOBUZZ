@@ -37,7 +37,7 @@
 //
 //        buildPaths();
 //
-//        pathState = PathState.DRIVE_START;
+//        pathState = PathState.SHOOT_TO_PARK;
 //
 //    }
 //
@@ -55,7 +55,7 @@
 //    // Autonomous path states
 //    public enum PathState {
 //
-//        DRIVE_START,
+//        SHOOT_TO_PARK,
 //
 //        DRIVE_TO_PICK_POLLEN,
 //
@@ -148,7 +148,7 @@
 //
 //        switch (pathState) {
 //
-//            case DRIVE_START:
+//            case SHOOT_TO_PARK:
 //
 //                if (!follower.isBusy()) {
 //

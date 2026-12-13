@@ -30,7 +30,7 @@
 //    public void start() {
 //        follower.setPose(start);
 //        buildPaths();
-//        pathState = PathState.DRIVE_START;
+//        pathState = PathState.SHOOT_TO_PARK;
 //    }
 //
 //    // Update autonomous
@@ -41,7 +41,7 @@
 //
 //    // Autonomous path states
 //    public enum PathState {
-//        DRIVE_START,
+//        SHOOT_TO_PARK,
 //        DRIVE_TO_PICK_POLLEN,
 //        DRIVE_TO_SHOOT_POLLEN_A,
 //        DRIVE_TO_PICK_POLLEN_B,
@@ -91,7 +91,7 @@
 //
 //        switch (pathState) {
 //
-//            case DRIVE_START:
+//            case SHOOT_TO_PARK:
 //                if (!follower.isBusy()) {
 //                    follower.follow(shootPreloadtoPickPollenPath);
 //                    pathState = PathState.DRIVE_TO_PICK_POLLEN;
