@@ -1,0 +1,206 @@
+=====================================================================
+ TURRET READY LIGHT - HOW TO ADD IT TO OUR CODE
+ TechnoBolts BIOBUZZ
+=====================================================================
+
+WHAT IT DOES
+  The goBILDA RGB Indicator Light shows the drive team if the shooter
+  is ready:
+      GREEN = flywheel RPM is inside MIN_RPM to MAX_RPM
+      RED   = it isn't (too slow, too fast, stopped, or range not set)
+  It is fully automatic. No button changes the light. It also prints
+  one line on the Driver Hub:
+      Ready Light : GREEN | Min 2250 | Max 2450 | Current 2310 RPM
+
+
+---------------------------------------------------------------------
+ STEP 0 - PUT THE FILES IN THE RIGHT FOLDERS
+---------------------------------------------------------------------
+  TeamCode/src/main/java/org/firstinspires/ftc/teamcode/TechnoBoltsBIOBUZZ/
+
+    subsystems/TurretReadyLight.java       <- the light itself
+    TeleOp/TurretReadyLightTest.java       <- color check (pit only)
+
+  Both files already have the right "package" line at the top for
+  these folders. If you put them somewhere else, the package line
+  has to change too.
+
+
+---------------------------------------------------------------------
+ STEP 1 - WIRING AND ROBOT CONFIG
+---------------------------------------------------------------------
+  1. Plug the light into a free SERVO port on the Control Hub
+     (or Expansion Hub).
+  2. On the Driver Hub: Configure Robot -> that hub -> Servos.
+  3. Set that port to "Servo" (NOT "Continuous Rotation Servo").
+  4. Name it:  readyLight
+     (must match LIGHT_NAME in TurretReadyLight.java exactly,
+      capital L included)
+  5. Save the config and make sure it's the active one.
+
+
+---------------------------------------------------------------------
+ STEP 2 - CHECK THE COLORS
+---------------------------------------------------------------------
+  Run "Turret Ready Light Color Check" (in the TechnoBolts group).
+  Just press INIT. The light swaps RED / GREEN once a second by itself
+  and the Driver Hub says which color it SHOULD be.
+
+  If a color looks wrong, change RED_PULSE_US or GREEN_PULSE_US in
+  TurretReadyLight.java, redeploy, and run it again. (The starting
+  values 1100 and 1500 are guesses. goBILDA's color chart is
+  "Product Insight #4" on the light's product page.)
+
+
+---------------------------------------------------------------------
+ STEP 3 - ADD IT TO TELEOP  (RobotTeleOp.java)
+---------------------------------------------------------------------
+  5 small additions. Nothing existing gets deleted.
+
+  (1) IMPORT - next to the other subsystems imports at the top:
+
+        import org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems.TurretReadyLight;
+
+  (2) FIELD - right under "private Servo gate;":
+
+        private final TurretReadyLight readyLight = new TurretReadyLight();
+
+  (3) init() - right after shooter.setZeroPowerBehavior(...):
+
+        readyLight.init(hardwareMap);
+
+  (4) loop() - between step 7 (shooter) and step 8 (telemetry):
+
+        // 7. Shooter
+        double commandedVelocity = updateShooter();
+
+        // 7.5 Ready light (picks RED/GREEN by itself)
+        readyLight.update(shooter.getVelocity());
+
+        // 8. Telemetry
+        updateTelemetry(commandedVelocity);
+
+  (5) updateTelemetry() - make this the VERY FIRST line inside it,
+      so the drivers see it at the top without scrolling:
+
+        readyLight.addTelemetry(telemetry);
+
+  That's it for TeleOp. RobotTeleOp already sets turretShooter to
+  REVERSE, which the light needs (see "Rules" below).
+
+
+---------------------------------------------------------------------
+ STEP 4 - ADD IT TO AUTO  (AutoSelector.java)
+---------------------------------------------------------------------
+  All four autos (RedA, RedB, BlueA, BlueB) run through AutoSelector,
+  so you only edit AutoSelector. Don't touch the AutoRedA etc. files.
+
+  (1) IMPORTS - at the top with the others:
+
+        import com.qualcomm.robotcore.hardware.DcMotorEx;
+        import com.qualcomm.robotcore.hardware.DcMotorSimple;
+        import org.firstinspires.ftc.teamcode.TechnoBoltsBIOBUZZ.subsystems.TurretReadyLight;
+
+  (2) FIELDS - right under "private Follower follower;":
+
+        private DcMotorEx shooter;
+        private final TurretReadyLight readyLight = new TurretReadyLight();
+
+  (3) init() - right after "follower = Constants.create(hardwareMap);":
+
+        shooter = hardwareMap.get(DcMotorEx.class, "turretShooter");
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);  // same as RobotTeleOp
+        readyLight.init(hardwareMap);
+
+  (4) loop() - the FIRST two lines, before the "if (alliance == ...)":
+
+        readyLight.update(shooter.getVelocity());
+        readyLight.addTelemetry(telemetry);
+
+      Why first: each auto routine calls telemetry.update() inside its
+      own update(). If the light's line is added after that, it shows
+      up one loop late.
+
+  NOTE: right now none of the autos spin the shooter (they only drive),
+  so the light will just stay RED during Auto. That's correct. Once you
+  add shooting to an auto routine, the light works with no extra code.
+
+
+---------------------------------------------------------------------
+ STEP 5 - ANY NEW OPMODE (tuners, new autos, etc.)
+---------------------------------------------------------------------
+  Same 4 lines every time:
+
+        private final TurretReadyLight readyLight = new TurretReadyLight();   // field
+        readyLight.init(hardwareMap);                                        // init
+        readyLight.update(shooter.getVelocity());                            // every loop
+        readyLight.addTelemetry(telemetry);                                  // every loop, before telemetry.update()
+
+  In a LinearOpMode, put init() before waitForStart() and the other two
+  inside the while (opModeIsActive()) loop.
+
+
+---------------------------------------------------------------------
+ RULES (things that break it if you forget)
+---------------------------------------------------------------------
+  1. Shooter must be set to REVERSE in every OpMode that uses the light.
+     Without it, shooting reads as a NEGATIVE speed and the light stays
+     RED forever.
+
+  2. Call readyLight.update() EVERY loop. If you skip it, the light
+     freezes on its last color.
+
+  3. addTelemetry() goes BEFORE telemetry.update(), or the line won't show.
+
+  4. Only ONE TurretReadyLight per OpMode. Don't make a second one.
+
+  5. Pass in shooter.getVelocity() (the REAL speed), not the target
+     speed. Passing the target would turn the light green before the
+     flywheel actually gets there.
+
+
+---------------------------------------------------------------------
+ STEP 6 - FILL IN THE NUMBERS  (top of TurretReadyLight.java)
+---------------------------------------------------------------------
+  Until MIN_RPM and MAX_RPM are filled in, the light stays RED and the
+  Driver Hub says "RED (range not set)". That's on purpose.
+
+  TICKS_PER_MOTOR_REV   28 = bare goBILDA motor, no gearbox. Change if ours differs.
+  FLYWHEEL_GEAR_RATIO   1.0 = motor drives flywheel directly.
+  MIN_RPM / MAX_RPM     Spin up in Robot TeleOp, watch "Current" on the
+                        Ready Light line, and note the RPMs that score.
+                        Rough start: ShooterRegression asks for about
+                        1045-1142 ticks/s = about 2240-2450 RPM (if 28
+                        ticks, direct drive). Those regression numbers
+                        are temporary, so test it for real.
+  SETTLE_SECONDS        0.15  time in range before GREEN
+  DROP_SECONDS          0.10  time out of range before RED
+  HYSTERESIS_RPM        50    extra wiggle room while GREEN
+
+  Still flickering? Raise HYSTERESIS_RPM first, then the two timers.
+  Light feels slow? Lower SETTLE_SECONDS.
+
+
+---------------------------------------------------------------------
+ TROUBLESHOOTING
+---------------------------------------------------------------------
+  Crash at INIT: "unable to find a hardware device with name readyLight"
+      -> Config name doesn't match, or the config wasn't saved/activated.
+
+  Crash at INIT mentioning ServoImplEx / wrong type
+      -> Port is set to Continuous Rotation Servo. Change it to Servo.
+
+  Light is always RED
+      -> MIN_RPM / MAX_RPM still 0 (Driver Hub says "range not set"), or
+      -> "Current" RPM is negative = shooter isn't set to REVERSE, or
+      -> range is wrong; compare it to the "Current" number.
+
+  Light is GREEN but wrong-looking color / always the same color
+      -> Pulse values are off. Run the Color Check and fix RED_PULSE_US /
+         GREEN_PULSE_US.
+
+  Light doesn't turn on at all
+      -> Check the cable and port, and that the OpMode actually calls init().
+
+  "Current" RPM looks way too big or small
+      -> TICKS_PER_MOTOR_REV or FLYWHEEL_GEAR_RATIO is wrong.
